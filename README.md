@@ -25,7 +25,7 @@ LEARN_GIT/
 │   ├── 05-Release与Actions.md   release 发布资产、workflow/run/secret
 │   ├── 06-API与扩展.md          gh api、graphql、alias、extension、search、gist
 │   └── 07-排错与最佳实践.md      错误对照表、CI 用法、脚本化、安全
-├── openssh/                     OpenSSH 工具集（远程登录、文件传输、隧道、证书）
+└── openssh/                     OpenSSH 工具集（远程登录、文件传输、隧道、证书）
 │   ├── 00-索引.md               组件构成、知识地图、一页速查
 │   ├── 01-安装与基础连接.md      各平台安装、首次连接、known_hosts、会话控制
 │   ├── 02-密钥与认证.md          密钥类型、ssh-keygen、authorized_keys、agent
@@ -35,7 +35,6 @@ LEARN_GIT/
 │   ├── 06-文件传输.md            scp、sftp、rsync over ssh、tar 管道
 │   ├── 07-证书与主机信任.md       CA 签发、known_hosts 语法、撤销
 │   └── 08-排错与安全清单.md       分层定位、错误对照表、权限矩阵、风险清单
-└── git-gh-使用笔记.md           早期单文件合并版（保留备查，内容已拆入 git/ 与 gh/）
 ```
 
 ## 三册的分工
