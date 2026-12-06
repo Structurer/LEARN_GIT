@@ -484,3 +484,78 @@ gh release create v1.0.1 --generate-notes
 - 提交信息不写敏感信息、内部地址、个人信息。
 - 大文件、二进制资产用 LFS 或 Release 附件，避免仓库体积膨胀导致克隆不可用。
 - `reset --hard`、`clean -fd`、`push --force`、`repo delete` 属不可逆或高影响命令，执行前先 `status`、`log`、干跑确认。
+
+---
+
+## 20. 连接已有远端仓库
+
+场景：本地已 `git init` 并提交，GitHub 上已有同名仓库，需要把两端接起来。
+
+```bash
+gh repo list --limit 30                                  # 确认远端仓库名、可见性
+gh repo view owner/repo --json name,isEmpty,defaultBranchRef
+git remote add origin git@github.com:owner/repo.git
+git remote -v
+git push -u origin main
+```
+
+### 20.1 三种起始状态的处理分支
+
+| 远端状态 | 本地状态 | 处理 |
+| --- | --- | --- |
+| 空仓库（`isEmpty: true`） | 有提交 | `git push -u origin main`，直接建立上游 |
+| 有提交，与本地无共同祖先 | 有提交 | `git pull --allow-unrelated-histories` → 解决冲突 → 提交 → `push` |
+| 有提交 | 空（无提交） | `git fetch origin` → `git switch -c main origin/main`，以远端为起点 |
+
+### 20.2 哈希算法不兼容
+
+报错：
+
+```
+fatal: the receiving end does not support this repository's hash algorithm
+```
+
+原因：Git 有 SHA-1 与 SHA-256 两种对象格式，对象 ID 长度与算法不同，**同一仓库的两端格式必须一致**。`git init` 默认 SHA-1，GitHub 建仓时若选了 SHA-256，两端就协商失败。
+
+诊断：
+
+```bash
+git rev-parse --show-object-format                 # 本地存储格式，返回 sha1 或 sha256
+$env:GIT_TRACE_PACKET="1"; git push -u origin main  # 抓握手报文，看远端通告的 object-format
+```
+
+报文中的关键行（`push<` 为远端返回）：
+
+```
+capabilities^{}\0... object-format=sha256 ...
+```
+
+处置一：提交少，按远端格式重建本地（最省事，本仓库即用此法）
+
+```powershell
+Move-Item .git ..\.git-backup                       # 保留旧对象库，可回退
+git init -b main --object-format=sha256
+git add -A
+git commit -m "init"
+git remote add origin git@github.com:owner/repo.git
+git push -u origin main
+```
+
+处置二：提交多，做格式转换而非重建
+
+```bash
+git fast-export --all | (cd ../new-repo && git fast-import)
+```
+
+代价：所有提交 ID 全部改变，等价于重写历史；已克隆该仓库的协作者需重新克隆。
+
+### 20.3 常用校验命令
+
+```bash
+git status -sb                      # ## main...origin/main 表示上游已建立
+git log --oneline --decorate -3     # 提交旁出现 origin/main 即已同步
+git rev-parse HEAD                  # 与远端比对：gh api /repos/owner/repo/commits/main --jq .sha
+gh api /repos/owner/repo/contents   # 确认远端文件已落地
+```
+
+- 提交 ID 长度为 40 位十六进制 = SHA-1；64 位 = SHA-256，可作为格式的间接判据。
